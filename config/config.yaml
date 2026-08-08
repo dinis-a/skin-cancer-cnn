@@ -1,0 +1,75 @@
+# --- Skin Cancer CNN Configuration ---
+# tweak these and re-run. most defaults are what i found works best.
+
+paths:
+  # kaggle path (set automatically by kagglehub)
+  kaggle_data_dir: "/kaggle/input/skin-cancer9-classesisic/Skin cancer ISIC The International Skin Imaging Collaboration"
+  # local path (for running on my machine)
+  local_data_dir: "dataset/Skin cancer ISIC The International Skin Imaging Collaboration"
+  model_save_dir: "models"
+  output_dir: "outputs"
+  log_dir: "logs"
+
+dataset:
+  image_size: [224, 224]
+  num_classes: 9
+  # must match the folder names exactly
+  class_names:
+    - "actinic keratosis"
+    - "basal cell carcinoma"
+    - "dermatofibroma"
+    - "melanoma"
+    - "nevus"
+    - "pigmented benign keratosis"
+    - "seborrheic keratosis"
+    - "squamous cell carcinoma"
+    - "vascular lesion"
+  # short labels for plots
+  class_labels:
+    - "AK"
+    - "BCC"
+    - "DF"
+    - "MEL"
+    - "NV"
+    - "PBK"
+    - "SK"
+    - "SCC"
+    - "VASC"
+
+augmentation:
+  train:
+    rotation_range: 30
+    width_shift_range: 0.15
+    height_shift_range: 0.15
+    zoom_range: 0.15
+    horizontal_flip: true
+    vertical_flip: true
+    brightness_range: [0.85, 1.15]
+    fill_mode: "reflect"
+
+model:
+  # tried: custom_cnn, efficientnet_b0, efficientnet_b3, resnet50
+  # efficientnet_b0 is the sweet spot for this dataset size
+  architecture: "efficientnet_b0"
+  pretrained: true       # always use imagenet weights
+  dropout_rate: 0.4      # bumped this up after seeing overfitting around epoch 20
+  l2_reg: 0.0001
+
+training:
+  batch_size: 32         # 32 works on kaggle T4, drop to 16 if OOM
+  epochs: 50             # early stopping usually kicks in before this
+  learning_rate: 0.001
+  lr_scheduler: "reduce_on_plateau"  # tried cosine, plateau is more reliable here
+  lr_factor: 0.5
+  lr_patience: 5
+  lr_min_delta: 0.001
+  early_stopping_patience: 12  # generous — dataset is small, val loss is noisy
+  validation_split: 0.2
+  use_class_weights: true       # absolutely necessary — dataset is imbalanced
+  mixed_precision: true         # only on cuda, no-op on cpu
+  gradient_clip_norm: 1.0
+
+inference:
+  confidence_threshold: 0.5     # not actually used yet, todo
+  generate_gradcam: true
+  top_k: 3

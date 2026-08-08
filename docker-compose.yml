@@ -1,0 +1,20 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount your models directory so you can drop in .pth files
+      # without rebuilding the image
+      - ./models:/app/models
+      - ./outputs:/app/outputs
+    environment:
+      - MODEL_PATH=models/best_model.pth
+    # If you have a GPU, uncomment these:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
